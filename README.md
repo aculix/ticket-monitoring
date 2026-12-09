@@ -253,6 +253,13 @@ Dedupe lives in the state file at `STATE_PATH`, or in the `data/` volume under D
 to start fresh. Do this whenever you change `TARGET_DATE`, otherwise it still thinks it has
 already told you about those shows.
 
+### A setting you emptied isn't empty
+
+Don't put a comment after an empty value. Docker Compose reads `DISTRICT_FORMAT_TAG=   # any`
+as the text `# any`, not as nothing, so a filter you meant to clear quietly stays on. Put the
+comment on its own line above instead. The `watching` block on the status endpoint shows what the
+monitor actually ended up with.
+
 ### Nothing happens at all
 
 Run `npm run check` for a single noisy check. Configuration problems are reported explicitly.
