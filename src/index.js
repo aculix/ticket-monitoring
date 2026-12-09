@@ -162,7 +162,10 @@ function startStatusServer(cfg) {
         // unexpectedly narrow filter is indistinguishable from "nothing on sale yet".
         watching: Object.fromEntries(cfg.providers.map((p) => [p.key, {
           movie: p.contentId ?? p.eventCode,
-          variant: p.movieCode || p.language || "(any language/format variant)",
+          // Say what an empty value really means. It used to claim "any variant", which hid
+          // a monitor watching only District's default language.
+          variant: p.movieCode || p.language ||
+            (p.key === "district" ? "(District's default language only)" : "(any language)"),
           venue: p.venueId || "(any venue)",
           format: [p.formatTag, p.formatMatch].filter(Boolean).join(" or ") || "(any format)",
           showsFrom: cfg.showAfterLabel || "(any time)",

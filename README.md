@@ -120,9 +120,12 @@ https://www.district.in/movies/the-odyssey-movie-tickets-in-ahmedabad-MV187151?f
 ```
 
 - `DISTRICT_CONTENT_ID` is the number after `MV`
-- `DISTRICT_MOVIE_CODE` is the `frmtid` parameter, which pins down the movie *and* the language.
-  It's optional, and a film that hasn't been given showtimes yet doesn't have one, so leave it
-  empty when you're waiting on an unreleased title.
+- `DISTRICT_MOVIE_CODE` is the `frmtid` parameter, and it decides which **language** you're
+  watching. District keeps each language as a separate set of shows, so pick yours on the booking
+  page and copy the `frmtid` from the URL. Leaving it empty doesn't watch every language: you get
+  District's default, which for a Hollywood film is often Hindi. I found this out the hard way,
+  when a monitor for an English film quietly watched only the Hindi shows. A film that hasn't been
+  given showtimes yet has no code, so fill it in once it does.
 - `DISTRICT_CITY_KEY` is the city slug in the path
 - `DISTRICT_LAT` and `DISTRICT_LNG` can be any coordinates inside that city. The API refuses to
   answer without them, though results are city-wide either way.
@@ -168,7 +171,7 @@ with comments in [`.env.example`](.env.example).
 | `TARGET_DATE` | *required* | The date you're waiting for, `YYYY-MM-DD` |
 | `NTFY_TOPIC` | *required* | The topic you subscribe to. Treat it like a password. |
 | `DISTRICT_CONTENT_ID` | | Set to watch District. Plus `DISTRICT_CITY_KEY`, `DISTRICT_LAT`, `DISTRICT_LNG` |
-| `DISTRICT_MOVIE_CODE` | *(any variant)* | Optional `frmtid` to pin one language/format |
+| `DISTRICT_MOVIE_CODE` | *(District's default language)* | `frmtid`: which language's shows to watch. Set it. |
 | `DISTRICT_CINEMA_ID` | *(any)* | Restrict District to one cinema |
 | `DISTRICT_FORMAT_TAG` | `imax_2d` | Session tag that counts as a match |
 | `DISTRICT_FORMAT_MATCH` | `IMAX` | Screen-format substring that counts as a match |

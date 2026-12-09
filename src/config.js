@@ -26,7 +26,8 @@ const num = (name, fallback) => {
 /**
  * District settings. v1 used flat names (MOVIE_CODE, CINEMA_ID and so on) and those are
  * still honoured, but per field, so a stale leftover cannot override a DISTRICT_* value
- * that was set deliberately. Enabled by the content id, since the movie code is optional.
+ * that was set deliberately. Enabled by the content id: a film with no showtimes yet has no
+ * movie code, so requiring one would make an upcoming release impossible to watch.
  */
 const LEGACY = {
   DISTRICT_MOVIE_CODE: "MOVIE_CODE",
@@ -57,7 +58,7 @@ function districtConfig() {
     return v;
   };
   return {
-    // Optional: District answers without it, and an unreleased film has no format code yet.
+    // Picks the language. Without it District serves its default language, not all of them.
     movieCode: pick("DISTRICT_MOVIE_CODE") ?? "",
     contentId,
     cityKey: need("DISTRICT_CITY_KEY"),
@@ -105,6 +106,10 @@ export function loadConfig() {
     new Date(Date.parse(`${targetDate}T00:00:00Z`) + 86400000 - tzOffsetMinutes * 60000).toISOString();
 
   const built = { district: districtConfig(), bookmyshow: bookmyshowConfig() };
+  if (built.district && !built.district.movieCode) {
+    console.warn("warning: DISTRICT_MOVIE_CODE is empty, so only District's default language is watched. " +
+      "Set it to the frmtid of the language you want (see README).");
+  }
   const stale = legacyNamesInUse();
   if (stale.length) {
     console.warn(`warning: using v1 variable names ${stale.join(", ")}. Rename them to DISTRICT_* to avoid confusion.`);
