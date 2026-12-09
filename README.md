@@ -152,7 +152,11 @@ the city, run `npm run check`, and read the ids out of the output. Or leave them
 and let the alert tell you where the shows are.
 
 Want any format, not only IMAX? Clear `DISTRICT_FORMAT_TAG`, `DISTRICT_FORMAT_MATCH` and
-`BMS_FORMAT_MATCH`.
+`BMS_FORMAT_MATCH`. Want a different one? Put part of its name in the `*_FORMAT_MATCH` values,
+for example `INFINITY VISION`, and clear `DISTRICT_FORMAT_TAG`.
+
+Only care about evening shows? Set `SHOW_AFTER=19:00`. Shows that start after midnight count as
+part of the evening before, the way the cinema schedules them, so a 12:15 AM show still counts.
 
 ## Configuration
 
@@ -176,6 +180,7 @@ with comments in [`.env.example`](.env.example).
 | `BMS_BOOKING_URL` | | Opens when you tap a BookMyShow notification |
 | `PROVIDERS` | *(all configured)* | Allow-list, e.g. `district` to temporarily watch only one |
 | `FORMAT_LABEL` | `IMAX` | What the format is called in the alert text |
+| `SHOW_AFTER` | *(any time)* | Only shows starting at or after this local time, as `HH:MM`, e.g. `19:00` |
 | `NTFY_URL` | `https://ntfy.sh` | Your own ntfy server, if you run one |
 | `NTFY_TOKEN` | | Only if your server wants auth |
 | `CHECK_INTERVAL_SECONDS` | `60` | Poll interval |

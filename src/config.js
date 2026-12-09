@@ -3,6 +3,7 @@
 //   node --env-file-if-exists=.env src/index.js
 import * as district from "./providers/district.js";
 import * as bookmyshow from "./providers/bookmyshow.js";
+import { parseCutoff } from "./lib.js";
 
 const MODULES = { district, bookmyshow };
 
@@ -92,6 +93,13 @@ export function loadConfig() {
   }
   const tzOffsetMinutes = num("TZ_OFFSET_MINUTES", 330);
 
+  // Only shows starting at or after this local time count as a match, on every site.
+  const showAfterRaw = env("SHOW_AFTER").trim();
+  const showAfter = showAfterRaw ? parseCutoff(showAfterRaw) : null;
+  if (showAfterRaw && showAfter === null) {
+    throw new Error(`SHOW_AFTER must be a 24-hour HH:MM time like 19:00, got "${showAfterRaw}"`);
+  }
+
   // Retire at local midnight following the target date, unless overridden.
   const expiryUtc = process.env.EXPIRY_UTC ||
     new Date(Date.parse(`${targetDate}T00:00:00Z`) + 86400000 - tzOffsetMinutes * 60000).toISOString();
@@ -125,6 +133,8 @@ export function loadConfig() {
     targetDate,
     providers,
     formatLabel: env("FORMAT_LABEL", "IMAX"),
+    showAfter,
+    showAfterLabel: showAfter === null ? "" : showAfterRaw,
     // Used by alerts that are not tied to one provider (heartbeat, retirement).
     bookingUrl: providers[0].bookingUrl || "",
 

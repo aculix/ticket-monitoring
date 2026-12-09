@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { toLocalTime, localDate } from "../src/lib.js";
+import { toLocalTime, localDate, showMinutes, inShowWindow } from "../src/lib.js";
 import * as district from "../src/providers/district.js";
 import * as bms from "../src/providers/bookmyshow.js";
 
@@ -158,6 +158,65 @@ test("config: DISTRICT_* wins per field over leftover v1 names", async () => {
     assert.equal(only.find((p) => p.key === "district"), undefined,
       "no content id means District is simply not watched");
     assert.equal(only.length, 1, "and the other site carries on alone");
+  } finally {
+    for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+    Object.assign(process.env, saved);
+  }
+});
+
+// ------------------------------------------------------------- SHOW_AFTER
+//
+// "Only shows after 7 PM" must hold on both sites, whose times look different
+// ("7:15 PM" from District, "07:45 PM" from BookMyShow), and late-night shows belong to
+// the evening they follow rather than to the morning.
+
+test("showMinutes reads both sites' time formats and puts late-night shows after 11 PM", () => {
+  assert.equal(showMinutes("7:15 PM"), 19 * 60 + 15);
+  assert.equal(showMinutes("07:45 PM"), 19 * 60 + 45);
+  assert.equal(showMinutes("12:00 PM"), 12 * 60);
+  assert.equal(showMinutes("8:05 AM"), 8 * 60 + 5);
+  assert.equal(showMinutes("12:15 AM"), 24 * 60 + 15, "a 12:15 AM show is the end of the evening");
+  assert.equal(showMinutes("garbage"), null);
+});
+
+test("inShowWindow keeps shows at or after the cutoff, and keeps anything it can't read", () => {
+  const cfg = { showAfter: 19 * 60 };
+  assert.equal(inShowWindow("7:00 PM", cfg), true, "inclusive");
+  assert.equal(inShowWindow("6:59 PM", cfg), false);
+  assert.equal(inShowWindow("11:45 PM", cfg), true);
+  assert.equal(inShowWindow("12:15 AM", cfg), true);
+  assert.equal(inShowWindow("8:05 AM", cfg), false);
+  assert.equal(inShowWindow("??", cfg), true, "an unreadable time must not silently drop a show");
+  assert.equal(inShowWindow("8:05 AM", { showAfter: null }), true, "no cutoff means every time");
+});
+
+test("district: SHOW_AFTER drops earlier sessions from matched and other alike", () => {
+  const data = load("response-open-date.json");
+  const evening = district.extract(data, { ...CFG, showAfter: 19 * 60 }, D_PARAMS);
+  assert.deepEqual(evening.matched.map((s) => s.time), ["7:15 PM", "10:45 PM"]);
+  const elsewhere = district.extract(data, { ...CFG, showAfter: 19 * 60 }, { ...D_PARAMS, venueId: "125" });
+  assert.equal(elsewhere.other.length, 2, "the cutoff applies to secondary lines too");
+  assert.equal(evening.sessionCount, district.extract(data, CFG, D_PARAMS).sessionCount,
+    "sessionCount still counts everything, so 'the date is open' is still detected");
+});
+
+test("bookmyshow: SHOW_AFTER applies to its zero-padded times", () => {
+  const ex = bms.extract(load("bms-open-date.json"), { ...CFG, showAfter: 19 * 60 }, B_PARAMS);
+  assert.deepEqual(ex.matched.map((s) => s.time), ["07:45 PM", "11:45 PM"]);
+});
+
+test("config: SHOW_AFTER is parsed as local HH:MM and validated", async () => {
+  const { loadConfig } = await import("../src/config.js");
+  const saved = { ...process.env };
+  try {
+    Object.assign(process.env, { TARGET_DATE: "2026-12-21", NTFY_TOPIC: "t", BMS_EVENT_CODE: "ET1", BMS_REGION_CODE: "AHD" });
+    assert.equal(loadConfig().showAfter, null, "unset means any time");
+    process.env.SHOW_AFTER = "19:00";
+    assert.equal(loadConfig().showAfter, 19 * 60);
+    process.env.SHOW_AFTER = "00:30";
+    assert.equal(loadConfig().showAfter, 24 * 60 + 30, "a late-night cutoff follows the same rule as the shows");
+    process.env.SHOW_AFTER = "7pm";
+    assert.throws(() => loadConfig(), /SHOW_AFTER/);
   } finally {
     for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
     Object.assign(process.env, saved);

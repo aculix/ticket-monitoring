@@ -7,7 +7,7 @@
 // Unlike District there is no 204. A date that is not on sale yet answers 200 with a
 // short body that simply has no `showtimeWidgets` key, so "closed" is inferred from the
 // payload rather than the status code.
-import { CheckError } from "../lib.js";
+import { CheckError, inShowWindow } from "../lib.js";
 
 export const key = "bookmyshow";
 export const label = "BookMyShow";
@@ -140,6 +140,7 @@ export function extract(data, cfg, p) {
           total: null,
           tiers: tiersOf(st, cfg),
         };
+        if (!inShowWindow(session.time, cfg)) continue;
         const wanted = !p.venueId || String(info.venueCode) === String(p.venueId);
         (wanted ? out.matched : out.other).push(session);
       }

@@ -2,7 +2,7 @@
 // The showtimes endpoint answers 204 while a date is not on sale yet, and 200 with the
 // full session list once it opens. Plain fetch works, so this provider needs no special
 // HTTP client, and it honours a SOCKS5 dispatcher when one is configured.
-import { CheckError, toLocalTime } from "../lib.js";
+import { CheckError, toLocalTime, inShowWindow } from "../lib.js";
 
 export const key = "district";
 export const label = "District";
@@ -108,6 +108,7 @@ export function extract(data, cfg, p) {
           .map((a) => `${a.label} ${cfg.currency}${Math.round(a.price)} (${a.sAvail}/${a.sTotal})`)
           .join(" · "),
       };
+      if (!inShowWindow(session.time, cfg)) continue;
       const wanted = !p.venueId || String(c.id) === String(p.venueId);
       (wanted ? out.matched : out.other).push(session);
     }

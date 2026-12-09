@@ -165,6 +165,7 @@ function startStatusServer(cfg) {
           variant: p.movieCode || p.language || "(any language/format variant)",
           venue: p.venueId || "(any venue)",
           format: [p.formatTag, p.formatMatch].filter(Boolean).join(" or ") || "(any format)",
+          showsFrom: cfg.showAfterLabel || "(any time)",
         }])),
         proxied: Boolean(cfg.dispatcher),
         retired: state.retired,
